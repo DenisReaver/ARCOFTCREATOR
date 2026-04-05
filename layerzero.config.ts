@@ -5,49 +5,65 @@ import { OAppEnforcedOption } from '@layerzerolabs/toolbox-hardhat'
 
 import type { OmniPointHardhat } from '@layerzerolabs/toolbox-hardhat'
 
-const baseContract: OmniPointHardhat = {
-    eid: EndpointId.BASE_V2_MAINNET,          // 30184
-    contractName: 'Kuks',
+// Контракты
+const arcContract: OmniPointHardhat = {
+  eid: 40434,  // ARC Testnet
+  contractName: 'vasiliy',
 }
 
-const optimismContract: OmniPointHardhat = {
-    eid: EndpointId.OPTIMISM_V2_MAINNET,      // 30111
-    contractName: 'Kuks',
+const sepoliaContract: OmniPointHardhat = {
+  eid: EndpointId.SEPOLIA_V2_TESTNET,  // 40161
+  contractName: 'vasiliy',
 }
 
-// Enforced options — минимальные значения для LZ_RECEIVE (газ на приём)
-// Для теста 80k–100k обычно хватает, но в проде протестируй реальный _lzReceive
-// (можно увеличить до 150k–200k если у тебя сложная логика в receive)
-const EVM_ENFORCED_OPTIONS: OAppEnforcedOption[] = [
-    {
-        msgType: 1,
-        optionType: ExecutorOptionType.LZ_RECEIVE,
-        gas: 100_000,   // ← подбери под свой контракт (начни с 80k–150k)
-        value: 0,
-    },
-    // Если используешь LZ_EXECUTE (редко для OFT), добавь сюда тоже
+// Enforced options для ARC Testnet (отправка и приём)
+const ARC_OPTIONS: OAppEnforcedOption[] = [
+  {
+    msgType: 1,
+    optionType: ExecutorOptionType.LZ_RECEIVE,
+    gas: 100000,      // 60k — оптимально для ARC, чтобы fee не улетал
+    value: 0,
+  },
 ]
 
-// Pathways — bidirectional автоматически
+// Enforced options для Ethereum Sepolia (отправка и приём)
+const SEPOLIA_OPTIONS: OAppEnforcedOption[] = [
+  {
+    msgType: 1,
+    optionType: ExecutorOptionType.LZ_RECEIVE,
+    gas: 100000,     // 100k — стандарт для Sepolia
+    value: 0,
+  },
+]
+
+// Пути соединения (bidirectional)
 const pathways: TwoWayConfig[] = [
-    [
-        baseContract,
-        optimismContract,
-        [['LayerZero Labs'], []],   // required DVN: LayerZero Labs (самый надёжный дефолт)
-                                    // optional DVN: пусто, threshold не нужен
-        [1, 1],                     // confirmations: 1 на Base, 1 на Optimism (достаточно)
-        [EVM_ENFORCED_OPTIONS, EVM_ENFORCED_OPTIONS],
-    ],
+  // ARC Testnet → Ethereum Sepolia
+  [
+    arcContract,
+    sepoliaContract,
+    [['LayerZero Labs'], []],   // DVN
+    [1, 1],                     // confirmations
+    [ARC_OPTIONS, SEPOLIA_OPTIONS],   // ARC отправляет → Sepolia принимает
+  ],
+  // Ethereum Sepolia → ARC Testnet
+  [
+    sepoliaContract,
+    arcContract,
+    [['LayerZero Labs'], []],
+    [1, 1],
+    [SEPOLIA_OPTIONS, ARC_OPTIONS],   // Sepolia отправляет → ARC принимает
+  ],
 ]
 
 export default async function () {
-    const connections = await generateConnectionsConfig(pathways)
+  const connections = await generateConnectionsConfig(pathways)
 
-    return {
-        contracts: [
-            { contract: baseContract },
-            { contract: optimismContract },
-        ],
-        connections,
-    }
+  return {
+    contracts: [
+      { contract: arcContract },
+      { contract: sepoliaContract },
+    ],
+    connections,
+  }
 }

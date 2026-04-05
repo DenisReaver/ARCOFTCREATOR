@@ -1,9 +1,9 @@
 // hardhat.config.ts
 
-// Автоматическая загрузка .env
+// Automatically load .env
 import 'dotenv/config';
 
-// Плагины
+// Plugins
 import 'hardhat-deploy';
 import 'hardhat-contract-sizer';
 import '@nomiclabs/hardhat-ethers';
@@ -12,9 +12,9 @@ import '@layerzerolabs/toolbox-hardhat';
 import { HardhatUserConfig, HttpNetworkAccountsUserConfig } from 'hardhat/types';
 import { EndpointId } from '@layerzerolabs/lz-definitions';
 
-import './tasks/index'; // если у тебя есть кастомные задачи, оставь
+import './tasks/index'; // if you have custom tasks, leave them
 
-// Аккаунты из .env
+// Accounts from .env
 const MNEMONIC = process.env.MNEMONIC;
 const PRIVATE_KEY = process.env.PRIVATE_KEY;
 
@@ -47,7 +47,7 @@ const config: HardhatUserConfig = {
 
     paths: {
         cache: 'cache/hardhat',
-        // deployments: 'deployments',  // можно явно указать, но по умолчанию и так работает
+        // deployments: 'deployments',  // you can specify it explicitly, but it works by default
     },
 
     networks: {
@@ -75,21 +75,33 @@ const config: HardhatUserConfig = {
             accounts,
             chainId: 10,
         },
-
-        // если используешь другие сети — добавляй сюда
+//ADDING THE ARS,SEPOLIA TESTNET BRIDGE
+          'arc-testnet': {
+    eid: 40434,
+    url: process.env.RPC_URL_ARC_TESTNET || 'https://rpc.testnet.arc.network',
+    accounts,
+    chainId: 5042002,
+  },
+  'ethereum-sepolia': {
+    eid: EndpointId.SEPOLIA_V2_TESTNET, // 40161
+    url: process.env.RPC_URL_SEPOLIA || 'https://0xrpc.io/sep',
+    accounts,
+    chainId: 11155111,
+  },
+//ADDING THE BRIDGE OF THE ARC, SEPOLIA TESTNET END 
     },
 
-    // Самое важное — без этого getNamedAccounts() возвращает пустой объект
+    // The most important thing is that without this, getNamedAccounts() returns an empty object
     namedAccounts: {
         deployer: {
-            default: 0,           // первый аккаунт из PRIVATE_KEY или MNEMONIC
+            default: 0,           // first account from PRIVATE_KEY or MNEMONIC
             'base-mainnet': 0,
             'optimism-mainnet': 0,
             'base-sepolia': 0,
         },
     },
 
-    // Для hardhat-deploy — чтобы всегда сохранял deployments
+    // For hardhat-deploy - to always save deployments
     mocha: {
         timeout: 100000,
     },
